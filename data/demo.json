@@ -1,0 +1,84 @@
+{
+  "at_hour": 10,
+  "facilities": {
+    "IMSS-HUB-A": "IMSS",
+    "IMSS-HUB-B": "IMSS",
+    "IMSS-NORTH": "IMSS",
+    "IMSS-SOUTH": "IMSS",
+    "ISSSTE-HUB": "ISSSTE",
+    "ISSSTE-RURAL": "ISSSTE",
+    "ISSSTE-CENTRE": "ISSSTE"
+  },
+  "lots": [
+    {
+      "lot_id": "LOT-A1", "facility": "IMSS-HUB-A", "medicine_key": "DEMO-A",
+      "on_hand": 10, "committed": 2, "reserve": 3, "expires_at_hour": 120, "verified": true
+    },
+    {
+      "lot_id": "LOT-A2", "facility": "IMSS-HUB-B", "medicine_key": "DEMO-A",
+      "on_hand": 4, "committed": 1, "reserve": 1, "expires_at_hour": 110, "verified": true
+    },
+    {
+      "lot_id": "LOT-B1", "facility": "IMSS-HUB-A", "medicine_key": "DEMO-B",
+      "on_hand": 8, "committed": 3, "reserve": 5, "expires_at_hour": 120, "verified": true
+    },
+    {
+      "lot_id": "LOT-B2", "facility": "ISSSTE-HUB", "medicine_key": "DEMO-B",
+      "on_hand": 9, "committed": 1, "reserve": 2, "expires_at_hour": 120, "verified": true
+    },
+    {
+      "lot_id": "LOT-C1", "facility": "IMSS-HUB-B", "medicine_key": "DEMO-C",
+      "on_hand": 7, "committed": 1, "reserve": 2, "expires_at_hour": 14, "verified": true
+    },
+    {
+      "lot_id": "LOT-D1", "facility": "ISSSTE-HUB", "medicine_key": "DEMO-D",
+      "on_hand": 8, "committed": 1, "reserve": 1, "expires_at_hour": 120, "verified": true
+    },
+    {
+      "lot_id": "LOT-E1", "facility": "ISSSTE-HUB", "medicine_key": "DEMO-E",
+      "on_hand": 7, "committed": 2, "reserve": 3, "expires_at_hour": 120, "verified": true
+    },
+    {
+      "lot_id": "LOT-F1", "facility": "IMSS-HUB-A", "medicine_key": "DEMO-F",
+      "on_hand": 9, "committed": 2, "reserve": 3, "expires_at_hour": 120, "verified": true
+    }
+  ],
+  "routes": [
+    {"origin": "IMSS-HUB-A", "destination": "IMSS-NORTH", "lead_hours": 2, "cost_mxn": 40, "confirmed": true},
+    {"origin": "IMSS-HUB-A", "destination": "IMSS-SOUTH", "lead_hours": 3, "cost_mxn": 45, "confirmed": true},
+    {"origin": "IMSS-HUB-B", "destination": "IMSS-NORTH", "lead_hours": 6, "cost_mxn": 70, "confirmed": true},
+    {"origin": "ISSSTE-HUB", "destination": "IMSS-NORTH", "lead_hours": 1, "cost_mxn": 20, "confirmed": true},
+    {"origin": "ISSSTE-HUB", "destination": "ISSSTE-RURAL", "lead_hours": 4, "cost_mxn": 30, "confirmed": false},
+    {"origin": "ISSSTE-HUB", "destination": "ISSSTE-CENTRE", "lead_hours": 3, "cost_mxn": 35, "confirmed": true}
+  ],
+  "requests": [
+    {
+      "request_id": "R-01", "facility": "IMSS-NORTH", "medicine_key": "DEMO-A",
+      "requested": 3, "already_dispensed": 1, "reported_at_hour": 0, "due_at_hour": 18
+    },
+    {
+      "request_id": "R-02", "facility": "IMSS-SOUTH", "medicine_key": "DEMO-A",
+      "requested": 5, "already_dispensed": 0, "reported_at_hour": 1, "due_at_hour": 20
+    },
+    {
+      "request_id": "R-03", "facility": "IMSS-NORTH", "medicine_key": "DEMO-B",
+      "requested": 1, "already_dispensed": 0, "reported_at_hour": 2, "due_at_hour": 18
+    },
+    {
+      "request_id": "R-04", "facility": "IMSS-NORTH", "medicine_key": "DEMO-C",
+      "requested": 1, "already_dispensed": 0, "reported_at_hour": 3, "due_at_hour": 18
+    },
+    {
+      "request_id": "R-05", "facility": "ISSSTE-RURAL", "medicine_key": "DEMO-D",
+      "requested": 2, "already_dispensed": 0, "reported_at_hour": 4, "due_at_hour": 20
+    },
+    {
+      "request_id": "R-06", "facility": "ISSSTE-CENTRE", "medicine_key": "DEMO-E",
+      "requested": 2, "already_dispensed": 0, "reported_at_hour": 5, "due_at_hour": 20
+    },
+    {
+      "request_id": "R-07", "facility": "IMSS-SOUTH", "medicine_key": "DEMO-F",
+      "requested": 1, "already_dispensed": 0, "reported_at_hour": 6, "due_at_hour": 12
+    }
+  ]
+}
