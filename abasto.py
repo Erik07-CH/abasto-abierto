@@ -72,6 +72,8 @@ def require_integer(value, label, minimum=0):
 def require_text(value, label):
     if not isinstance(value, str) or not value.strip():
         raise ValueError(f"{label} must be nonempty text")
+    if value != value.strip():
+        raise ValueError(f"{label} contains surrounding whitespace")
 
 
 def index_unique(items, key, label):
@@ -149,23 +151,24 @@ def parse_snapshot(data):
     )
 
 
-def eligibility_issue(snapshot, request, lot, route):
+def eligibility_issues(snapshot, request, lot, route):
     if snapshot.facilities[lot.facility] != snapshot.facilities[request.facility]:
-        return "different_institution"
+        return ["different_institution"]
     if route is None:
-        return "route_not_listed"
+        return ["route_not_listed"]
+    issues = []
     arrival = snapshot.at_hour + route.lead_hours
     if arrival > request.due_at_hour:
-        return "arrival_after_deadline"
+        issues.append("arrival_after_deadline")
     if arrival >= lot.expires_at_hour:
-        return "lot_expires_before_pickup"
+        issues.append("lot_expired_at_arrival")
     if lot.transferable < request.balance:
-        return "insufficient_after_commitments_and_reserve"
+        issues.append("insufficient_after_commitments_and_reserve")
     if not route.confirmed:
-        return "route_unconfirmed"
+        issues.append("route_unconfirmed")
     if not lot.verified:
-        return "stock_unverified"
-    return None
+        issues.append("stock_unverified")
+    return issues
 
 
 def build_options(snapshot):
@@ -177,11 +180,11 @@ def build_options(snapshot):
             if lot.medicine_key != request.medicine_key or lot.facility == request.facility:
                 continue
             route = snapshot.routes.get((lot.facility, request.facility))
-            issue = eligibility_issue(snapshot, request, lot, route)
-            if issue is None:
+            issues = eligibility_issues(snapshot, request, lot, route)
+            if not issues:
                 options.append(Option(index, route))
             else:
-                rejected.append({"lot_id": lot.lot_id, "reason": issue})
+                rejected.extend({"lot_id": lot.lot_id, "reason": issue} for issue in issues)
         options.sort(key=lambda option: (
             option.route.lead_hours,
             option.route.cost_mxn,
@@ -244,6 +247,11 @@ def optimize(balances, options_by_request, capacities):
 
 def summarize_plan(snapshot, choices, options_by_request, rejected_by_request):
     assigned_by_lot = defaultdict(int)
+    for request, choice in zip(snapshot.requests, choices):
+        if choice is not None:
+            assigned_by_lot[snapshot.lots[choice.lot_index].lot_id] += request.balance
+    residual = {lot.lot_id: lot.transferable - assigned_by_lot[lot.lot_id] for lot in snapshot.lots}
+    confirmation = {"route_unconfirmed", "stock_unverified"}
     records = []
     for request, choice, options, rejected in zip(
         snapshot.requests, choices, options_by_request, rejected_by_request
@@ -261,19 +269,28 @@ def summarize_plan(snapshot, choices, options_by_request, rejected_by_request):
             "lot_id": None,
             "estimated_arrival_hour": None,
             "cost_mxn": 0,
+            "reasons": [],
         }
         if choice is None:
+            by_lot = defaultdict(set)
+            for item in rejected:
+                by_lot[item["lot_id"]].add(item["reason"])
             reasons = {item["reason"] for item in rejected}
-            if options:
-                status = "competing_demand"
-            elif reasons & {"route_unconfirmed", "stock_unverified"}:
+            conditional = [lot_id for lot_id, issues in by_lot.items() if issues <= confirmation]
+            if request.due_at_hour < snapshot.at_hour:
+                status = "deadline_elapsed"
+                reasons.add(status)
+            elif any(residual[lot_id] >= request.balance for lot_id in conditional):
                 status = "requires_verification"
+            elif options or conditional:
+                status = "competing_demand"
+                reasons.add("insufficient_remaining_in_plan")
             else:
-                status = "refer_to_replenishment"
+                status = "no_eligible_transfer"
+            record["reasons"] = sorted(reasons or {"no_matching_external_lot"})
             record["status"] = status
         else:
             lot = snapshot.lots[choice.lot_index]
-            assigned_by_lot[lot.lot_id] += request.balance
             record.update(
                 status="proposed_transfer",
                 proposed_units=request.balance,
@@ -343,13 +360,14 @@ def write_reports(report, output_dir):
     fields = (
         "plan", "request_id", "institution", "facility", "medicine_key", "already_dispensed",
         "original_pending", "due_at_hour", "proposed_units", "origin", "lot_id",
-        "estimated_arrival_hour", "cost_mxn", "status",
+        "estimated_arrival_hour", "cost_mxn", "status", "reasons",
     )
     with (output_dir / "requests.csv").open("w", encoding="utf-8", newline="") as target:
         writer = csv.DictWriter(target, fieldnames=fields)
         writer.writeheader()
         for name, plan in report["plans"].items():
-            writer.writerows({"plan": name, **row} for row in plan["requests"])
+            for row in plan["requests"]:
+                writer.writerow({"plan": name, **row, "reasons": "|".join(row["reasons"])})
 
 
 def main():
