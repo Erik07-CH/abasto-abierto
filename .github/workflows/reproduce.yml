@@ -1,0 +1,26 @@
+name: Reproduce the examples
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify the allocation rules
+        run: python -m unittest discover -s tests -v
+      - name: Generate the public pharmacy demo
+        run: python -m abasto data/demo.json --output build/demo
+      - name: Verify the tariff arithmetic
+        run: python examples/umbrales_pipeline.py
