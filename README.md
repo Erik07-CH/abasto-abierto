@@ -7,10 +7,14 @@ Abasto Abierto is a research prototype for public pharmacy networks in Mexico. I
 | Question | Evidence to inspect |
 |---|---|
 | What has been built for this proposal? | The [synthetic inventory and requests](data/demo.json), [transfer planner](abasto.py), and [allocation tests](tests/test_abasto.py) show how a clinic could act on an unfilled prescription. |
-| What changes when clinics plan transfers together? | In the example below, one more prescription line can be completed on time at an additional modeled transport cost of MXN 75. Four lines still need follow-up. |
+| What changes when clinics plan transfers together? | One additional line receives a proposed transfer with estimated arrival by its deadline. Modeled transport cost rises by MXN 75. Four lines still need a transfer plan. |
 | What prior research does the applicant bring? | The [tariff calculation](examples/umbrales_pipeline.py) reconstructs scenario results reported in a separate economics manuscript by Erik Contreras Hernández and Sandra Martínez Hernández. |
 
 The pharmacy example begins after a clinic has recorded unmet demand. Patient reporting, dispensing history, seasonal demand forecasting and live connections to institutional inventory systems are proposed extensions. The snapshot contains 14 pending units across seven prescription lines. Its outputs are transfer proposals, so they cannot establish patient savings or actual dispensing.
+
+Mexico's Receta Completa already accepts reports of unfilled prescriptions and describes follow-up about when and where a medicine may be available. Abasto Abierto explores the next decision inside each institution. Which lot could travel to the requesting clinic, what reserve would remain, and why might the request stay pending? The proposed service would let the patient check their balance and flag an incorrect closure. Pharmacy staff would authorize a transfer and confirm dispensing. Integration and the rules for resolving a disputed closure would need to be designed with patients and pharmacy teams. [IMSS description of Receta Completa](https://www.imss.gob.mx/node/110100)
+
+The [automated runs](https://github.com/Erik07-CH/abasto-abierto/actions/workflows/reproduce.yml) show the tests and both examples.
 
 ## Run the two examples
 
@@ -43,6 +47,10 @@ The first IMSS request has two units pending. The nearest hub can cover it, but 
 
 - `build/demo/comparison.json` records the backlog present before either policy, the reason an option was rejected, and the projected balances after each plan.
 - `build/demo/requests.csv` records the proposed quantity, source, estimated arrival, and status. Cases with unverified stock or an unconfirmed route are flagged for review when confirmation could make a transfer feasible.
+
+For R-04, the source lot expires by arrival. For R-07, stock exists but the journey takes too long. Both lines retain their pending balance with status `no_eligible_transfer`. The CSV lists reasons and the JSON records rejected lots. Verification is suggested only when a candidate has sufficient transferable stock after the other assignments in that plan.
+
+The choice of objective matters for rural access. Suppose one rural line needs one unit by hour 11 and one urban line needs two units by hour 20. A single lot holds two transferable units and either transfer would arrive at hour 11 at the same cost. Both choices cover one line, so the units tie-break favors the urban request. Patient representatives and pharmacy teams would need to evaluate that priority alongside waiting time and rural access before operational use.
 
 All facilities, medicine keys, prescription lines, costs, and times in `data/demo.json` are fictional. Hours are relative to a common clock. The expiration boundary is exclusive and the request deadline is inclusive. Costs are per modeled transfer. Pharmacy staff would verify and authorize transfers and record any subsequent dispensing in an institutional system. The prototype stops at a proposed plan.
 
