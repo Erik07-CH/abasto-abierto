@@ -39,7 +39,7 @@ class TransferTests(unittest.TestCase):
 
         expected = {
             "R-03": {"different_institution", "insufficient_after_commitments_and_reserve"},
-            "R-04": {"lot_expires_before_pickup"},
+            "R-04": {"lot_expired_at_arrival"},
             "R-05": {"route_unconfirmed"},
             "R-07": {"arrival_after_deadline"},
         }
@@ -47,7 +47,48 @@ class TransferTests(unittest.TestCase):
             self.assertEqual({row["reason"] for row in report["rejected_options"][request_id]}, reasons)
         optimized = {row["request_id"]: row for row in report["plans"]["optimized"]["requests"]}
         self.assertEqual(optimized["R-05"]["status"], "requires_verification")
-        self.assertEqual(optimized["R-03"]["status"], "refer_to_replenishment")
+        for key in ("R-03", "R-04", "R-07"):
+            self.assertEqual(optimized[key]["status"], "no_eligible_transfer")
+            self.assertEqual(set(optimized[key]["reasons"]), expected[key])
+
+    def test_arrival_boundaries_and_elapsed_deadline(self):
+        request = self.demo["requests"][5]
+        self.demo["requests"] = [request]
+        lot = next(lot for lot in self.demo["lots"] if lot["lot_id"] == "LOT-E1")
+        arrival = self.demo["at_hour"] + 3
+        for due, expiry, status, reason in (
+            (arrival, arrival + 1, "proposed_transfer", None),
+            (arrival, arrival, "no_eligible_transfer", "lot_expired_at_arrival"),
+            (9, 120, "deadline_elapsed", "deadline_elapsed"),
+        ):
+            with self.subTest(due=due, expiry=expiry):
+                request["due_at_hour"], lot["expires_at_hour"] = due, expiry
+                for plan in compare(parse_snapshot(self.demo))["plans"].values():
+                    row = plan["requests"][0]
+                    self.assertEqual(row["status"], status)
+                    if reason:
+                        self.assertIn(reason, row["reasons"])
+                    self.assertEqual(row["original_pending"], 2)
+
+    def test_verification_depends_on_residual_stock(self):
+        rural = self.demo["requests"][4]
+        self.demo["requests"] = [rural, dict(rural, request_id="R-00", requested=6,
+                                             facility="ISSSTE-CENTRE", reported_at_hour=0)]
+        for plan in compare(parse_snapshot(self.demo))["plans"].values():
+            row = next(r for r in plan["requests"] if r["request_id"] == "R-05")
+            self.assertEqual(row["status"], "competing_demand")
+            self.assertIn("insufficient_remaining_in_plan", row["reasons"])
+        lot = next(lot for lot in self.demo["lots"] if lot["lot_id"] == "LOT-D1")
+        lot["verified"] = False
+        for plan in compare(parse_snapshot(self.demo))["plans"].values():
+            row = next(r for r in plan["requests"] if r["request_id"] == "R-05")
+            self.assertEqual(row["status"], "requires_verification")
+            self.assertEqual(set(row["reasons"]), {"route_unconfirmed", "stock_unverified"})
+
+    def test_identifier_with_trailing_space_is_rejected(self):
+        self.demo["requests"].append(dict(self.demo["requests"][0], request_id="R-01 "))
+        with self.assertRaisesRegex(ValueError, "surrounding whitespace"):
+            parse_snapshot(self.demo)
 
     def test_shared_lot_cannot_be_promised_twice(self):
         self.demo["requests"] = [self.demo["requests"][5]]
