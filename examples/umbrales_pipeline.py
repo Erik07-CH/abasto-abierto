@@ -1,8 +1,9 @@
 """Reconstruye las tablas analíticas de Umbrales críticos con Python 3.
 
-Fuente: versión aranceles_mexico_cide_30_paginas.docx, tablas 3–6 y 9.
+Fuente: Erik Contreras Hernández y Sandra Martínez Hernández, Umbrales críticos
+del proteccionismo, versión del manuscrito para CIDE de 30 páginas, tablas 3–6 y 9.
 La cuenta usa parámetros tabulados. El CVaR se toma de la tabla 9 para
-comprobar el cambio relativo publicado.
+comprobar el cambio relativo reportado en el manuscrito.
 """
 
 from decimal import Decimal
@@ -37,7 +38,7 @@ def main():
     totals = {}
     for scenario, tariffs in SCENARIOS.items():
         total = Decimal(0)
-        for (sector, parameters), nominal_tariff in zip(SECTORS.items(), tariffs):
+        for (sector, parameters), nominal_tariff in zip(SECTORS.items(), tariffs, strict=True):
             compliance, pass_through, elasticity, weight = map(Decimal, parameters)
             nominal = Decimal(nominal_tariff)
             effective = nominal * (1 - compliance)
@@ -61,6 +62,8 @@ def main():
     diversification = Decimal("4.1")
     mixed_strategy = Decimal("2.9")
     relative_reduction = (diversification - mixed_strategy) / diversification * 100
+    if relative_reduction.quantize(Decimal("0.1")) != Decimal("29.3"):
+        raise ValueError("Cambio relativo de CVaR95 distinto al reportado en la tabla 9")
     print("\n## Comparación de CVaR95 con valores de la tabla 9")
     print(f"- Diferencia: {diversification - mixed_strategy:.1f} pp del PIB.")
     print(f"- Reducción relativa: {relative_reduction:.1f}%.")
