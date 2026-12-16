@@ -1,20 +1,41 @@
 # Abasto Abierto
 
-Abasto Abierto is a research prototype for public pharmacy networks in Mexico. It tracks how much of a prescription remains pending and tests whether an eligible medicine lot could reach the patient's clinic before the deadline. The demo evaluates IMSS and ISSSTE as separate networks.
+Abasto Abierto is a research prototype for public pharmacy networks in Mexico. It tracks how much of a prescription remains pending and tests whether an eligible medicine lot could reach the patient's clinic before the deadline. The demo evaluates two public health institutions as separate networks: the Mexican Social Security Institute (IMSS) and the Institute for Social Security and Services for State Workers (ISSSTE).
 
 ## Reviewing the work
 
 | Question | Evidence to inspect |
 |---|---|
 | What has been built for this proposal? | The [synthetic inventory and requests](data/demo.json), [transfer planner](abasto.py), and [allocation tests](tests/test_abasto.py) show how a clinic could act on an unfilled prescription. |
-| What changes when clinics plan transfers together? | One additional line receives a proposed transfer with estimated arrival by its deadline. Modeled transport cost rises by MXN 75. Four lines still need a transfer plan. |
+| What changes when clinics plan transfers together? | One additional line receives a proposed transfer with estimated arrival by its deadline. Modeled transport cost rises by 75 Mexican pesos (MXN). Four lines still need a transfer plan. |
 | What prior research does the applicant bring? | The [tariff calculation](examples/umbrales_pipeline.py) reconstructs scenario results reported in a separate economics manuscript by Erik Contreras Hernández and Sandra Martínez Hernández. |
 
 The pharmacy example begins after a clinic has recorded unmet demand. Patient reporting, dispensing history, seasonal demand forecasting and live connections to institutional inventory systems are proposed extensions. The snapshot contains 14 pending units across seven prescription lines. Its outputs are transfer proposals, so they cannot establish patient savings or actual dispensing.
 
-Mexico's Receta Completa already accepts reports of unfilled prescriptions and describes follow-up about when and where a medicine may be available. Abasto Abierto explores the next decision inside each institution. Which lot could travel to the requesting clinic, what reserve would remain, and why might the request stay pending? The proposed service would let the patient check their balance and flag an incorrect closure. Pharmacy staff would authorize a transfer and confirm dispensing. Integration and the rules for resolving a disputed closure would need to be designed with patients and pharmacy teams. [IMSS description of Receta Completa](https://www.imss.gob.mx/node/110100)
-
 The [automated runs](https://github.com/Erik07-CH/abasto-abierto/actions/workflows/reproduce.yml) show the tests and both examples.
+
+## Relationship to Receta Completa
+
+Mexico's [Receta Completa](https://www.imss.gob.mx/node/110100) already receives reports of unfilled prescriptions and follows up with patients. Abasto Abierto works on the next decision:
+
+- Which lot inside the same institution could reach the clinic in time?
+- What reserve would remain at the source?
+- Why does a request stay pending?
+
+Proposed addition: patients check their outstanding balance and flag an incorrect closure. The rules for resolving disputes have yet to be co-designed.
+
+## Who decides the rules
+
+The choice of objective matters for rural access. Suppose one rural line needs one unit by hour 11 and one urban line needs two units by hour 20. A single lot holds two transferable units and either transfer would arrive at hour 11 at the same cost. Both choices cover one line, so the units tie-break favors the urban request. Patient representatives and pharmacy teams would need to evaluate that priority alongside waiting time and rural access before operational use.
+
+## Proposed roadmap (subject to funding)
+
+| Period | Deliverable |
+|---|---|
+| Jun–Aug 2027 | Map what happens after a partial fill, with patients and pharmacy staff |
+| Sep–Nov 2027 | Test competing requests, expiry dates and rural reserves |
+| Dec 2027–Feb 2028 | Build patient and pharmacy workflows on synthetic data |
+| Mar–May 2028 | Installable release with documented rules |
 
 ## Run the two examples
 
@@ -50,13 +71,11 @@ The first IMSS request has two units pending. The nearest hub can cover it, but 
 
 For R-04, the source lot expires by arrival. For R-07, stock exists but the journey takes too long. Both lines retain their pending balance with status `no_eligible_transfer`. The CSV lists reasons and the JSON records rejected lots. Verification is suggested only when a candidate has sufficient transferable stock after the other assignments in that plan.
 
-The choice of objective matters for rural access. Suppose one rural line needs one unit by hour 11 and one urban line needs two units by hour 20. A single lot holds two transferable units and either transfer would arrive at hour 11 at the same cost. Both choices cover one line, so the units tie-break favors the urban request. Patient representatives and pharmacy teams would need to evaluate that priority alongside waiting time and rural access before operational use.
-
 All facilities, medicine keys, prescription lines, costs, and times in `data/demo.json` are fictional. Hours are relative to a common clock. The expiration boundary is exclusive and the request deadline is inclusive. Costs are per modeled transfer. Pharmacy staff would verify and authorize transfers and record any subsequent dispensing in an institutional system. The prototype stops at a proposed plan.
 
 ### Umbrales críticos · Tariff scenario arithmetic
 
-`examples/umbrales_pipeline.py` reconstructs one analytical calculation from the tables of *Umbrales críticos del proteccionismo*, by Erik Contreras Hernández and Sandra Martínez Hernández. It walks from nominal tariffs to effective exposure, pass-through, changes in export volumes, and weighted contributions to baseline GDP. It reproduces **−0.36, −1.16, and −2.45 percentage points** in the three modeled scenarios. It also checks the relative **29.3%** decrease between the two reported CVaR95 values. The script was written as a separate reconstruction for this portfolio. The original DSGE–RL implementation and loss trajectories are separate research materials.
+`examples/umbrales_pipeline.py` reconstructs one analytical calculation from the tables of *Umbrales críticos del proteccionismo*, by Erik Contreras Hernández and Sandra Martínez Hernández. It walks from nominal tariffs to effective exposure, pass-through, changes in export volumes, and weighted contributions to baseline gross domestic product (GDP). It reproduces **−0.36, −1.16, and −2.45 percentage points** in the three modeled scenarios. It also checks the relative **29.3%** decrease between the two reported values of CVaR95 (conditional value at risk, the average loss in the worst 5% of outcomes). The script was written as a separate reconstruction for this portfolio. The original implementation, which combines a dynamic stochastic general equilibrium (DSGE) model with reinforcement learning (RL), and its loss trajectories are separate research materials.
 
 ## Uso en español
 
